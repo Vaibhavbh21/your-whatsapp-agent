@@ -1,0 +1,3 @@
+# Store the launcher byte-for-byte: Windows batch files need CRLF line endings,
+# including in the ZIP people download from GitHub.
+*.bat -text
