@@ -24,7 +24,7 @@ from config import (
     save_settings,
 )
 
-st.set_page_config(page_title="WhatsApp PDF Assistant", page_icon="🤖", layout="centered")
+st.set_page_config(page_title="Your WhatsApp Agent", page_icon="🤖", layout="centered")
 
 
 # ---------- bot process helpers ----------
@@ -78,7 +78,7 @@ def stop_bot():
 
 settings = load_settings()
 
-st.title("🤖 WhatsApp PDF Assistant")
+st.title("🤖 Your WhatsApp Agent")
 st.caption("Answers WhatsApp questions from your own PDF documents.")
 
 st.warning(

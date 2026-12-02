@@ -43,7 +43,7 @@ def run_once(last_message_id):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="WhatsApp PDF assistant")
+    parser = argparse.ArgumentParser(description="Your WhatsApp Agent")
     parser.add_argument("--once", action="store_true", help="check the chat once and exit")
     args = parser.parse_args()
 

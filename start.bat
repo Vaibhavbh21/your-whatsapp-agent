@@ -1,5 +1,5 @@
 @echo off
-title WhatsApp PDF Assistant
+title Your WhatsApp Agent
 cd /d "%~dp0"
 
 rem ---- Find Python 3.10 or newer ----

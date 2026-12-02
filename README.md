@@ -1,4 +1,4 @@
-# 🤖 WhatsApp PDF Assistant
+# 🤖 Your WhatsApp Agent
 
 Your WhatsApp answers customer questions automatically, using **your own PDF documents**:
 price lists, FAQs, brochures, policies.
