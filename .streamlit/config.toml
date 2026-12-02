@@ -1,0 +1,8 @@
+[server]
+# Only this computer can open the setup screen (it holds your API key).
+address = "localhost"
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false

@@ -1,0 +1,17 @@
+# Secrets: never upload these
+.env
+
+# Created on each user's computer
+.venv/
+chrome-profile/
+.index_cache/
+logs/
+settings.json
+bot.pid
+bot.stop
+__pycache__/
+*.pyc
+
+# Users' own documents
+documents/*
+!documents/.gitkeep
