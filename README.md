@@ -78,6 +78,12 @@ model name from your provider's website.
 **How do I stop it?**
 Click **Stop bot**, or close the black `start.bat` window.
 
+**How do I uninstall it?**
+Delete the app folder, and the folder `%LOCALAPPDATA%\YourWhatsAppAgent`
+(paste that into the File Explorer address bar). That second folder holds the
+installed Python packages; it lives in a short path because Windows can't handle
+very long file paths.
+
 ## Files
 
 | File | What it does |

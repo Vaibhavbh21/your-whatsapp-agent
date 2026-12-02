@@ -18,18 +18,23 @@ if not defined PY (
 )
 
 rem ---- First run: create a private Python environment ----
-if not exist ".venv\Scripts\python.exe" (
+rem It lives in a short fixed path, not next to this file: some packages have
+rem very deep folders, and Windows refuses paths over 260 characters, which
+rem happens when the app is unzipped somewhere with a long path.
+set "VENV=%LOCALAPPDATA%\YourWhatsAppAgent\venv"
+set "VPY=%VENV%\Scripts\python.exe"
+if not exist "%VPY%" (
     echo Setting up for the first time. This takes a few minutes...
-    %PY% -m venv .venv || goto :failed
+    %PY% -m venv "%VENV%" || goto :failed
 )
 
 rem ---- Install or update packages when requirements.txt changes ----
-fc /b requirements.txt ".venv\requirements.installed" >nul 2>nul
+fc /b requirements.txt "%VENV%\requirements.installed" >nul 2>nul
 if errorlevel 1 (
     echo Installing packages...
-    ".venv\Scripts\python.exe" -m pip install --upgrade pip --quiet
-    ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :failed
-    copy /y requirements.txt ".venv\requirements.installed" >nul
+    "%VPY%" -m pip install --upgrade pip --quiet
+    "%VPY%" -m pip install -r requirements.txt || goto :failed
+    copy /y requirements.txt "%VENV%\requirements.installed" >nul
 )
 
 rem ---- Open the setup screen ----
@@ -38,7 +43,7 @@ echo  Setup screen: http://localhost:8501
 echo  Keep this window open while you use the bot. Close it to stop everything.
 echo.
 start "" http://localhost:8501
-".venv\Scripts\python.exe" -m streamlit run app.py
+"%VPY%" -m streamlit run app.py
 exit /b 0
 
 :failed
