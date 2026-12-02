@@ -30,9 +30,9 @@ price lists, FAQs, brochures, policies.
 3. **Fill in the setup screen:**
    1. Your business name
    2. Choose Gemini (free) or OpenAI, and paste your API key
-   3. Upload your PDF(s)
-   4. Optionally, the name of the chat to answer in (empty = the top chat)
-   5. Click **Save settings**
+   3. Optionally, the name of the chat to answer in (empty = the top chat)
+   4. Click **Save settings**
+   5. Upload your PDF(s)
 4. **Test it:** type a question in *Test before going live* and check the answer.
 5. Click **▶ Start bot.** Chrome opens WhatsApp Web. The first time, scan the QR code with
    your phone: *WhatsApp → Settings → Linked devices → Link a device*.

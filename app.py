@@ -3,6 +3,7 @@
 Opened by start.bat; runs at http://localhost:8501 on this computer only.
 """
 
+import re
 import subprocess
 import sys
 import time
@@ -74,6 +75,11 @@ def stop_bot():
     STOP_FILE.unlink(missing_ok=True)
 
 
+def whatsapp_to_markdown(text):
+    """Show an answer here as it will look in WhatsApp (*bold* -> **bold**)."""
+    return re.sub(r"(?<![*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])", r"**\1**", text)
+
+
 # ---------- page ----------
 
 settings = load_settings()
@@ -90,60 +96,101 @@ st.warning(
 
 running = bot_process() is not None
 
-# 1. Business
-st.header("1. Your business")
-business_name = st.text_input(
-    "Business name",
-    settings["business_name"],
-    placeholder="e.g. Sharma Insurance",
-    help="The bot replies as this business's assistant.",
-)
-
-# 2. AI provider
-st.header("2. AI provider")
-provider_ids = list(PROVIDERS)
-provider = st.radio(
-    "Which AI should answer?",
-    provider_ids,
-    index=provider_ids.index(settings["provider"]),
-    format_func=lambda p: PROVIDERS[p]["label"],
-    horizontal=True,
-)
-info = PROVIDERS[provider]
-saved_key = load_api_key(provider)
-api_key = st.text_input(
-    "API key",
-    type="password",
-    placeholder="Saved ✓ (leave empty to keep it)" if saved_key else "Paste your key here",
-    help="Stored only on this computer, in the .env file.",
-)
-st.caption(f"Get a key here: {info['key_url']}")
-
-with st.expander("Advanced"):
-    same_provider = provider == settings["provider"]
-    chat_model = st.text_input(
-        "Chat model",
-        settings["chat_model"] if same_provider else info["chat_model"],
-        help="Change this if the provider retires the default model.",
-    )
-    embedding_model = st.text_input(
-        "Embedding model",
-        settings["embedding_model"] if same_provider else info["embedding_model"],
-    )
-    poll_seconds = st.number_input(
-        "Check for new messages every (seconds)", 5, 300, int(settings["poll_seconds"])
-    )
-    multi_query = st.checkbox(
-        "Search with reworded questions (better answers, more AI calls)",
-        settings["multi_query"],
-    )
-    compression = st.checkbox(
-        "Trim search results with AI (shorter context, more AI calls)",
-        settings["compression"],
+# Settings live in a form: every field is sent when Save is clicked. Outside a
+# form, a pasted key is only registered after pressing Enter, so clicking Save
+# straight after pasting would silently drop it.
+with st.form("settings"):
+    # 1. Business
+    st.header("1. Your business")
+    business_name = st.text_input(
+        "Business name",
+        settings["business_name"],
+        placeholder="e.g. Sharma Insurance",
+        help="The bot replies as this business's assistant.",
     )
 
-# 3. Documents
-st.header("3. Your documents")
+    # 2. AI provider
+    st.header("2. AI provider")
+    provider_ids = list(PROVIDERS)
+    provider = st.radio(
+        "Which AI should answer?",
+        provider_ids,
+        index=provider_ids.index(settings["provider"]),
+        format_func=lambda p: PROVIDERS[p]["label"],
+        horizontal=True,
+    )
+    saved_key = load_api_key(settings["provider"])
+    api_key = st.text_input(
+        "API key",
+        type="password",
+        placeholder="Saved ✓ (leave empty to keep it)" if saved_key else "Paste your key here",
+        help="Stored only on this computer, in the .env file.",
+    )
+    st.caption(
+        " · ".join(f"[Get a {PROVIDERS[p]['label'].split(' (')[0]} key]({PROVIDERS[p]['key_url']})" for p in provider_ids)
+    )
+
+    with st.expander("Advanced"):
+        chat_model = st.text_input(
+            "Chat model",
+            settings["chat_model"],
+            help="Change this if the provider retires the default model. "
+            "Empty = the provider's default.",
+        )
+        embedding_model = st.text_input("Embedding model", settings["embedding_model"])
+        poll_seconds = st.number_input(
+            "Check for new messages every (seconds)", 5, 300, int(settings["poll_seconds"])
+        )
+        multi_query = st.checkbox(
+            "Search with reworded questions (better answers, more AI calls)",
+            settings["multi_query"],
+        )
+        compression = st.checkbox(
+            "Trim search results with AI (shorter context, more AI calls)",
+            settings["compression"],
+        )
+
+    # 3. WhatsApp
+    st.header("3. WhatsApp chat")
+    chat_name = st.text_input(
+        "Chat to answer in",
+        settings["chat_name"],
+        placeholder="Leave empty to use the chat at the top of the list",
+        help="Exactly as the name appears in WhatsApp.",
+    )
+
+    submitted = st.form_submit_button("💾 Save settings", type="primary")
+
+if submitted:
+    if provider != settings["provider"]:
+        # Switching provider: unchanged model names belong to the old provider,
+        # so fall back to the new provider's defaults.
+        if chat_model.strip() == settings["chat_model"]:
+            chat_model = ""
+        if embedding_model.strip() == settings["embedding_model"]:
+            embedding_model = ""
+    if api_key.strip():
+        save_api_key(provider, api_key)
+    save_settings(
+        {
+            "business_name": business_name.strip(),
+            "provider": provider,
+            "chat_model": chat_model.strip(),
+            "embedding_model": embedding_model.strip(),
+            "chat_name": chat_name.strip(),
+            "poll_seconds": int(poll_seconds),
+            "multi_query": multi_query,
+            "compression": compression,
+        }
+    )
+    settings = load_settings()
+    if load_api_key(provider):
+        st.success("Saved." + (" Restart the bot to use the new settings." if running else ""))
+    else:
+        st.warning(f"Saved, but there's no API key for {PROVIDERS[provider]['label']} yet. Paste it above and save again.")
+
+# 4. Documents (outside the form: PDFs are saved as soon as they're added)
+st.header("4. Your documents")
 st.session_state.setdefault("upload_round", 0)
 uploads = st.file_uploader(
     "Add PDFs",
@@ -169,37 +216,12 @@ if documents:
 else:
     st.info("No PDFs yet. The bot answers only from the PDFs you add here.")
 
-# 4. WhatsApp
-st.header("4. WhatsApp chat")
-chat_name = st.text_input(
-    "Chat to answer in",
-    settings["chat_name"],
-    placeholder="Leave empty to use the chat at the top of the list",
-    help="Exactly as the name appears in WhatsApp.",
-)
-
-if st.button("💾 Save settings", type="primary"):
-    if api_key:
-        save_api_key(provider, api_key)
-    save_settings(
-        {
-            "business_name": business_name.strip(),
-            "provider": provider,
-            "chat_model": chat_model.strip(),
-            "embedding_model": embedding_model.strip(),
-            "chat_name": chat_name.strip(),
-            "poll_seconds": int(poll_seconds),
-            "multi_query": multi_query,
-            "compression": compression,
-        }
-    )
-    st.success("Saved." + (" Restart the bot to use the new settings." if running else ""))
-    settings = load_settings()
-
 # 5. Test
 st.header("5. Test before going live")
-question = st.text_input("Ask a question about your documents")
-if st.button("Ask") and question.strip():
+with st.form("test", clear_on_submit=False):
+    question = st.text_input("Ask a question about your documents")
+    asked = st.form_submit_button("Ask")
+if asked and question.strip():
     if not load_api_key(settings["provider"]):
         st.error("Add and save your API key first.")
     elif not documents:
@@ -209,7 +231,7 @@ if st.button("Ask") and question.strip():
             try:
                 from pdf_rag import answer_question
 
-                st.success(answer_question(question.strip()))
+                st.success(whatsapp_to_markdown(answer_question(question.strip())))
             except Exception as error:
                 st.error(f"Something went wrong: {error}")
 

@@ -6,3 +6,10 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# Hide Streamlit's own "Deploy" button and developer menu.
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#128c4a"
